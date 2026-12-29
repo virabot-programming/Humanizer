@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Humanizer Text Analyzer</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    padding: 25px;
+    margin: 0;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+textarea {
+    width: 100%;
+    height: 180px;
+    padding: 15px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    border: 1px solid #475569;
+    font-size: 16px;
+}
+
+button {
+    padding: 12px 20px;
+    margin-top: 15px;
+    margin-right: 10px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 12px;
+}
+
+canvas {
+    width: 100%;
+    max-width: 850px;
+    background: white;
+    border-radius: 10px;
+}
+
+.stat {
+    padding: 10px;
+    border-bottom: 1px solid #334155;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧠 Humanizer Text Analyzer</h1>
+
+<p>Enter your text to generate a detailed analysis chart.</p>
+
+<textarea id="textInput"
+placeholder="Enter your text here..."></textarea>
+
+<br>
+
+<button onclick="analyzeText()">Analyze Text</button>
+
+<button onclick="downloadChart()">Download Chart</button>
+
+<div class="card">
+    <h2>📊 Analysis Chart</h2>
+    <canvas id="chart" width="850" height="500"></canvas>
+</div>
+
+<div class="card">
+    <h2>📋 Detailed Statistics</h2>
+    <div id="statistics">No analysis yet.</div>
+</div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+
+function analyzeText() {
+
+    const text = document
+        .getElementById("textInput")
+        .value.trim();
+
+    if (!text) {
+        alert("Please enter some text.");
+        return;
+    }
+
+    const words = text.match(/[\p{L}\p{N}]+/gu) || [];
+
+    const sentences = text
+        .split(/[.!?]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+    const wordCount = words.length;
+    const sentenceCount = sentences.length;
+
+    const uniqueWords = new Set(
+        words.map(w => w.toLowerCase())
+    );
+
+    const uniqueCount = uniqueWords.size;
+
+    const averageWordLength =
+        words.reduce((sum, word) => sum + word.length, 0)
+        / Math.max(wordCount, 1);
+
+    const averageSentenceLength =
+        wordCount / Math.max(sentenceCount, 1);
+
+    const punctuationCount =
+        (text.match(/[.,!?;:]/g) || []).length;
+
+    const lexicalDiversity =
+        (uniqueCount / Math.max(wordCount, 1)) * 100;
+
+    const sentenceLengths = sentences.map(sentence =>
+        (sentence.match(/[\p{L}\p{N}]+/gu) || []).length
+    );
+
+    const mean = sentenceLengths.reduce(
+        (sum, length) => sum + length, 0
+    ) / Math.max(sentenceLengths.length, 1);
+
+    const variance = sentenceLengths.reduce(
+        (sum, length) => sum + (length - mean) ** 2, 0
+    ) / Math.max(sentenceLengths.length, 1);
+
+    const sentenceVariation = Math.sqrt(variance);
+
+    const data = [
+        wordCount,
+        sentenceCount,
+        uniqueCount,
+        Number(averageWordLength.toFixed(2)),
+        Number(averageSentenceLength.toFixed(2)),
+        punctuationCount,
+        Number(lexicalDiversity.toFixed(2)),
+        Number(sentenceVariation.toFixed(2))
+    ];
+
+    const labels = [
+        "Words",
+        "Sentences",
+        "Unique Words",
+        "Avg. Word Length",
+        "Avg. Sentence Length",
+        "Punctuation",
+        "Lexical Diversity %",
+        "Sentence Variation"
+    ];
+
+    drawChart(labels, data);
+
+    document.getElementById("statistics").innerHTML =
+        labels.map((label, index) => `
+            <div class="stat">
+                <strong>${label}:</strong> ${data[index]}
+            </div>
+        `).join("");
+
+}
+
+function drawChart(labels, data) {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 24px Arial";
+    ctx.fillText("Text Analysis Report", 30, 40);
+
+    const maxValue = Math.max(...data, 1);
+
+    const colors = [
+        "#2563eb",
+        "#16a34a",
+        "#9333ea",
+        "#ea580c",
+        "#0891b2",
+        "#dc2626",
+        "#ca8a04",
+        "#7c3aed"
+    ];
+
+    data.forEach((value, index) => {
+
+        const y = 75 + index * 50;
+
+        const barWidth = (value / maxValue) * 340;
+
+        ctx.fillStyle = "#111827";
+        ctx.font = "14px Arial";
+        ctx.fillText(labels[index], 25, y + 18);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(230, y, 340, 25);
+
+        ctx.fillStyle = colors[index];
+        ctx.fillRect(230, y, barWidth, 25);
+
+        ctx.fillStyle = "#111827";
+        ctx.fillText(String(value), 590, y + 18);
+
+    });
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "12px Arial";
+    ctx.fillText(
+        "Descriptive text metrics, not an AI-authorship detector.",
+        25,
+        485
+    );
+}
+
+function downloadChart() {
+
+    const link = document.createElement("a");
+
+    link.download = "humanizer-analysis.png";
+    link.href = canvas.toDataURL("image/png");
+
+    link.click();
+}
+
+</script>
+
+</body>
+</html>
