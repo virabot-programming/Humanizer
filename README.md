@@ -1,1 +1,2 @@
 # Humanizer
+Run /humanizer.html
